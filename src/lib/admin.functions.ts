@@ -560,6 +560,87 @@ export const listCatalogueAdmin = createServerFn({ method: 'GET' })
     return { services: presta.data ?? [], upsells: finitions.data ?? [] };
   });
 
+/** Identifiant lisible tiré du nom : « Soin Éclat 2 » -> « soin-eclat-2 ». */
+function slugPrestation(nom: string): string {
+  const base = nom
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+  return base || 'prestation';
+}
+
+const champsPrestation = {
+  name: z.string().trim().min(1, 'Le nom est obligatoire.').max(200),
+  category: z.string().trim().min(1, 'La catégorie est obligatoire.').max(80),
+  description: z.string().trim().max(1000),
+  price: z.number().nonnegative().max(100000),
+  duration_min: z.number().int().min(5).max(1440),
+  price_on_quote: z.boolean(),
+  price_note: z.string().trim().max(500).nullable(),
+  active: z.boolean(),
+};
+
+/**
+ * Crée une prestation.
+ *
+ * L'identifiant est dérivé du nom puis rendu unique : il sert de référence
+ * stable aux réservations, il ne change donc plus ensuite, même si le nom
+ * est corrigé. La prestation se range à la fin de sa catégorie.
+ */
+export const createService = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: {
+    name: string; category: string; description: string; price: number;
+    duration_min: number; price_on_quote: boolean; price_note: string | null; active: boolean;
+  }) => z.object(champsPrestation).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: role } = await context.supabase
+      .from('user_roles').select('role').eq('user_id', context.userId).eq('role', 'admin').maybeSingle();
+    if (!role) throw new Error('Forbidden');
+
+    const base = slugPrestation(data.name);
+    const { data: existants, error: errIds } = await context.supabase
+      .from('services').select('id').like('id', `${base}%`);
+    if (errIds) throw new Error(errIds.message);
+    const pris = new Set((existants ?? []).map((r) => r.id));
+    let id = base;
+    for (let i = 2; pris.has(id); i++) id = `${base}-${i}`;
+
+    // Fin de la catégorie si elle existe, fin du catalogue sinon.
+    const { data: dernier } = await context.supabase
+      .from('services').select('sort_order').eq('category', data.category)
+      .order('sort_order', { ascending: false }).limit(1).maybeSingle();
+    let sort_order: number;
+    if (dernier) {
+      sort_order = dernier.sort_order + 1;
+    } else {
+      const { data: fin } = await context.supabase
+        .from('services').select('sort_order')
+        .order('sort_order', { ascending: false }).limit(1).maybeSingle();
+      sort_order = (fin?.sort_order ?? 0) + 10;
+    }
+
+    const { error } = await context.supabase.from('services').insert({
+      id,
+      name: data.name,
+      category: data.category,
+      description: data.description,
+      // Sur devis : aucun montant n'est facturé à la réservation.
+      price: data.price_on_quote ? 0 : data.price,
+      duration_min: data.duration_min,
+      duration_label: formatDuree(data.duration_min),
+      price_on_quote: data.price_on_quote,
+      price_note: data.price_note || null,
+      active: data.active,
+      sort_order,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true, id };
+  });
+
 /**
  * Modifie une prestation.
  *
@@ -569,16 +650,13 @@ export const listCatalogueAdmin = createServerFn({ method: 'GET' })
 export const updateService = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: {
-    id: string; name?: string; description?: string;
-    price?: number; duration_min?: number; active?: boolean;
+    id: string; name?: string; category?: string; description?: string;
+    price?: number; duration_min?: number; price_on_quote?: boolean;
+    price_note?: string | null; active?: boolean;
   }) =>
-    z.object({
-      id: z.string().min(1).max(120),
-      name: z.string().trim().min(1).max(200).optional(),
-      description: z.string().trim().max(1000).optional(),
-      price: z.number().nonnegative().max(100000).optional(),
-      duration_min: z.number().int().min(5).max(1440).optional(),
-      active: z.boolean().optional(),
+    z.object({ id: z.string().min(1).max(120), ...champsPrestation }).partial({
+      name: true, category: true, description: true, price: true,
+      duration_min: true, price_on_quote: true, price_note: true, active: true,
     }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -588,12 +666,24 @@ export const updateService = createServerFn({ method: 'POST' })
 
     const patch: TablesUpdate<'services'> = {};
     if (data.name !== undefined) patch.name = data.name;
+    if (data.category !== undefined) patch.category = data.category;
     if (data.description !== undefined) patch.description = data.description;
     if (data.price !== undefined) patch.price = data.price;
+    if (data.price_note !== undefined) patch.price_note = data.price_note || null;
     if (data.active !== undefined) patch.active = data.active;
     if (data.duration_min !== undefined) {
       patch.duration_min = data.duration_min;
       patch.duration_label = formatDuree(data.duration_min);
+    }
+    if (data.price_on_quote !== undefined) {
+      patch.price_on_quote = data.price_on_quote;
+      // Passer sur devis : plus de montant fixe, donc plus de promotion possible.
+      if (data.price_on_quote) {
+        patch.price = 0;
+        patch.promo_price = null;
+        patch.promo_start = null;
+        patch.promo_end = null;
+      }
     }
     if (Object.keys(patch).length === 0) return { ok: true };
 
@@ -655,12 +745,51 @@ export const setServicePromo = createServerFn({ method: 'POST' })
     return { ok: true };
   });
 
-/** Modifie le tarif ou la disponibilité d'une finition. */
+/** Ajoute une finition à une prestation. */
+export const createUpsell = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { service_id: string; name: string; price: number; description: string }) =>
+    z.object({
+      service_id: z.string().min(1).max(120),
+      name: z.string().trim().min(1, 'Le nom est obligatoire.').max(200),
+      price: z.number().nonnegative().max(100000),
+      description: z.string().trim().max(500),
+    }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: role } = await context.supabase
+      .from('user_roles').select('role').eq('user_id', context.userId).eq('role', 'admin').maybeSingle();
+    if (!role) throw new Error('Forbidden');
+
+    // Les réservations retrouvent une finition par son nom : deux finitions
+    // homonymes sur une même prestation seraient indiscernables.
+    const { data: memes } = await context.supabase
+      .from('service_upsells').select('id, name, sort_order').eq('service_id', data.service_id);
+    if ((memes ?? []).some((u) => u.name.trim().toLowerCase() === data.name.toLowerCase())) {
+      throw new Error('Cette prestation propose déjà une finition de ce nom.');
+    }
+    const sort_order = Math.max(0, ...(memes ?? []).map((u) => u.sort_order)) + 1;
+
+    const { error } = await context.supabase.from('service_upsells').insert({
+      id: `${data.service_id}-up-${crypto.randomUUID().slice(0, 8)}`,
+      service_id: data.service_id,
+      name: data.name,
+      price: data.price,
+      description: data.description,
+      sort_order,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/** Modifie une finition : nom, description, tarif ou disponibilité. */
 export const updateUpsell = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { id: string; price?: number; active?: boolean }) =>
+  .inputValidator((d: { id: string; name?: string; description?: string; price?: number; active?: boolean }) =>
     z.object({
       id: z.string().min(1).max(120),
+      name: z.string().trim().min(1).max(200).optional(),
+      description: z.string().trim().max(500).optional(),
       price: z.number().nonnegative().max(100000).optional(),
       active: z.boolean().optional(),
     }).parse(d),
@@ -671,11 +800,32 @@ export const updateUpsell = createServerFn({ method: 'POST' })
     if (!role) throw new Error('Forbidden');
 
     const patch: TablesUpdate<'service_upsells'> = {};
+    if (data.name !== undefined) patch.name = data.name;
+    if (data.description !== undefined) patch.description = data.description;
     if (data.price !== undefined) patch.price = data.price;
     if (data.active !== undefined) patch.active = data.active;
     if (Object.keys(patch).length === 0) return { ok: true };
 
     const { error } = await context.supabase.from('service_upsells').update(patch).eq('id', data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/**
+ * Supprime une finition.
+ *
+ * Sans risque pour l'historique : chaque réservation garde le nom et le prix
+ * des finitions choisies au moment où elle a été prise.
+ */
+export const deleteUpsell = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => z.object({ id: z.string().min(1).max(120) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: role } = await context.supabase
+      .from('user_roles').select('role').eq('user_id', context.userId).eq('role', 'admin').maybeSingle();
+    if (!role) throw new Error('Forbidden');
+
+    const { error } = await context.supabase.from('service_upsells').delete().eq('id', data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
