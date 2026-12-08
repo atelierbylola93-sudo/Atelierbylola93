@@ -85,7 +85,7 @@ export function AvailabilityTab() {
       {/* Horaires hebdomadaires */}
       <div className="bg-white rounded-2xl border border-[#DDCCB2] overflow-hidden">
         <header className="px-5 py-4 border-b border-[#DDCCB2] flex items-center gap-2">
-          <Clock className="w-4 h-4 text-[#B88F4D]" />
+          <Clock className="w-4 h-4 text-[#7F6129]" />
           <div>
             <h2 className="font-serif text-lg text-[#2A241C]">Horaires hebdomadaires</h2>
             <p className="text-xs text-[#6E6455]">Ouverture, fermeture et pause, pour chaque jour de la semaine</p>
@@ -115,7 +115,7 @@ export function AvailabilityTab() {
                       onChange={(e) => updateHour(h, { open_time: e.target.value })}
                       className="h-9 px-2 rounded-lg border border-[#DDCCB2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#B88F4D]"
                     />
-                    <span className="text-xs text-[#8B7F6E]">→</span>
+                    <span className="text-xs text-[#6B6152]">→</span>
                     <input
                       type="time"
                       value={h.close_time.slice(0, 5)}
@@ -147,7 +147,7 @@ export function AvailabilityTab() {
                           onChange={(e) => updateHour(h, { break_start: e.target.value })}
                           className="h-9 px-2 rounded-lg border border-[#DDCCB2] bg-[#F6F0DF] text-sm focus:outline-none focus:ring-2 focus:ring-[#B88F4D]"
                         />
-                        <span className="text-xs text-[#8B7F6E]">→</span>
+                        <span className="text-xs text-[#6B6152]">→</span>
                         <input
                           type="time"
                           value={h.break_end.slice(0, 5)}
@@ -212,7 +212,7 @@ function ClosedDatesBlock({ closed, onAdd, onDelete }: {
   return (
     <div className="bg-white rounded-2xl border border-[#DDCCB2] overflow-hidden">
       <header className="px-5 py-4 border-b border-[#DDCCB2] flex items-center gap-2">
-        <CalendarX className="w-4 h-4 text-[#B88F4D]" />
+        <CalendarX className="w-4 h-4 text-[#7F6129]" />
         <div>
           <h2 className="font-serif text-lg text-[#2A241C]">Fermetures exceptionnelles</h2>
           <p className="text-xs text-[#6E6455]">Vacances, jour férié, absence — date unique ou plage</p>
@@ -220,31 +220,31 @@ function ClosedDatesBlock({ closed, onAdd, onDelete }: {
       </header>
       <div className="p-5 flex flex-wrap gap-2 items-end border-b border-[#EFE7D2]">
         <label className="flex-1 min-w-[130px]">
-          <span className="block text-[10px] uppercase tracking-widest text-[#8B7F6E] mb-1">Du</span>
+          <span className="block text-xs uppercase tracking-widest text-[#6B6152] mb-1">Du</span>
           <input type="date" value={start} onChange={(e) => setStart(e.target.value)}
             className="h-10 w-full px-3 rounded-lg border border-[#DDCCB2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#B88F4D]" />
         </label>
         <label className="flex-1 min-w-[130px]">
-          <span className="block text-[10px] uppercase tracking-widest text-[#8B7F6E] mb-1">Au (optionnel)</span>
+          <span className="block text-xs uppercase tracking-widest text-[#6B6152] mb-1">Au (optionnel)</span>
           <input type="date" value={end} onChange={(e) => setEnd(e.target.value)}
             className="h-10 w-full px-3 rounded-lg border border-[#DDCCB2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#B88F4D]" />
         </label>
         <label className="flex-[2] min-w-[180px]">
-          <span className="block text-[10px] uppercase tracking-widest text-[#8B7F6E] mb-1">Motif (optionnel)</span>
+          <span className="block text-xs uppercase tracking-widest text-[#6B6152] mb-1">Motif (optionnel)</span>
           <input type="text" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} placeholder="Congés d'été"
             className="h-10 w-full px-3 rounded-lg border border-[#DDCCB2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#B88F4D]" />
         </label>
         <button
           disabled={!start}
           onClick={() => { onAdd(start, end, reason); setStart(''); setEnd(''); setReason(''); }}
-          className="h-10 px-4 rounded-full bg-[#B88F4D] text-white text-sm font-medium hover:bg-[#A17E60] disabled:opacity-40 inline-flex items-center gap-1.5"
+          className="h-10 px-4 rounded-full bg-[#7F6129] text-white text-sm font-medium hover:bg-[#6B5022] disabled:opacity-40 inline-flex items-center gap-1.5"
         >
           <Plus className="w-4 h-4" /> Ajouter
         </button>
       </div>
       <ul className="divide-y divide-[#EFE7D2]">
         {upcoming.length === 0 && (
-          <li className="px-5 py-5 text-sm text-[#8B7F6E]">Aucune fermeture programmée.</li>
+          <li className="px-5 py-5 text-sm text-[#6B6152]">Aucune fermeture programmée.</li>
         )}
         {upcoming.map((c) => (
           <li key={c.id} className="px-5 py-3 flex items-center gap-3">
@@ -302,7 +302,7 @@ function BlockedSlotsBlock({ blocked, onAdd, onDelete }: {
   return (
     <div className="bg-white rounded-2xl border border-[#DDCCB2] overflow-hidden">
       <header className="px-5 py-4 border-b border-[#DDCCB2] flex items-center gap-2">
-        <Clock className="w-4 h-4 text-[#B88F4D]" />
+        <Clock className="w-4 h-4 text-[#7F6129]" />
         <div>
           <h2 className="font-serif text-lg text-[#2A241C]">Créneaux bloqués</h2>
           <p className="text-xs text-[#6E6455]">Pause déjeuner, RDV personnel, formation…</p>
@@ -310,36 +310,36 @@ function BlockedSlotsBlock({ blocked, onAdd, onDelete }: {
       </header>
       <div className="p-5 grid grid-cols-2 md:grid-cols-5 gap-2 items-end border-b border-[#EFE7D2]">
         <label className="col-span-2 md:col-span-1">
-          <span className="block text-[10px] uppercase tracking-widest text-[#8B7F6E] mb-1">Date</span>
+          <span className="block text-xs uppercase tracking-widest text-[#6B6152] mb-1">Date</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
             className="h-10 w-full px-3 rounded-lg border border-[#DDCCB2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#B88F4D]" />
         </label>
         <label>
-          <span className="block text-[10px] uppercase tracking-widest text-[#8B7F6E] mb-1">Début</span>
+          <span className="block text-xs uppercase tracking-widest text-[#6B6152] mb-1">Début</span>
           <input type="time" value={start} onChange={(e) => setStart(e.target.value)}
             className="h-10 w-full px-2 rounded-lg border border-[#DDCCB2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#B88F4D]" />
         </label>
         <label>
-          <span className="block text-[10px] uppercase tracking-widest text-[#8B7F6E] mb-1">Fin</span>
+          <span className="block text-xs uppercase tracking-widest text-[#6B6152] mb-1">Fin</span>
           <input type="time" value={end} onChange={(e) => setEnd(e.target.value)}
             className="h-10 w-full px-2 rounded-lg border border-[#DDCCB2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#B88F4D]" />
         </label>
         <label className="col-span-2 md:col-span-1">
-          <span className="block text-[10px] uppercase tracking-widest text-[#8B7F6E] mb-1">Motif</span>
+          <span className="block text-xs uppercase tracking-widest text-[#6B6152] mb-1">Motif</span>
           <input type="text" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} placeholder="Pause"
             className="h-10 w-full px-3 rounded-lg border border-[#DDCCB2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#B88F4D]" />
         </label>
         <button
           disabled={!date || !start || !end}
           onClick={() => { onAdd(date, start, end, reason); setDate(''); setStart(''); setEnd(''); setReason(''); }}
-          className="h-10 px-4 rounded-full bg-[#B88F4D] text-white text-sm font-medium hover:bg-[#A17E60] disabled:opacity-40 inline-flex items-center justify-center gap-1.5"
+          className="h-10 px-4 rounded-full bg-[#7F6129] text-white text-sm font-medium hover:bg-[#6B5022] disabled:opacity-40 inline-flex items-center justify-center gap-1.5"
         >
           <Plus className="w-4 h-4" /> Ajouter
         </button>
       </div>
       <ul className="divide-y divide-[#EFE7D2]">
         {upcoming.length === 0 && (
-          <li className="px-5 py-5 text-sm text-[#8B7F6E]">Aucun blocage programmé.</li>
+          <li className="px-5 py-5 text-sm text-[#6B6152]">Aucun blocage programmé.</li>
         )}
         {upcoming.map((b) => (
           <li key={b.id} className="px-5 py-3 flex items-center gap-3">

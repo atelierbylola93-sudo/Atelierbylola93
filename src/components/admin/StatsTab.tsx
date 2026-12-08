@@ -131,7 +131,7 @@ export function StatsTab() {
             {p.label}
           </button>
         ))}
-        {loading && <Loader2 className="w-4 h-4 animate-spin text-[#B88F4D] shrink-0" />}
+        {loading && <Loader2 className="w-4 h-4 animate-spin text-[#7F6129] shrink-0" />}
       </div>
 
       {error && (
@@ -278,13 +278,13 @@ export function StatsTab() {
                       {formatDateFr(r.appointment_date)} · {r.appointment_time.slice(0, 5)} · #{r.reference}
                     </p>
                   </div>
-                  <span className={`hidden sm:inline-flex items-center h-5 px-2 rounded-full text-[10px] font-medium border ${SOURCE_STYLE[r.source]}`}>
+                  <span className={`hidden sm:inline-flex items-center h-5 px-2 rounded-full text-xs font-medium border ${SOURCE_STYLE[r.source]}`}>
                     {SOURCE_LABEL[r.source]}
                   </span>
-                  <span className={`inline-flex items-center h-5 px-2 rounded-full text-[10px] font-medium border ${st.bg} ${st.text} ${st.border}`}>
+                  <span className={`inline-flex items-center h-5 px-2 rounded-full text-xs font-medium border ${st.bg} ${st.text} ${st.border}`}>
                     {STATUS_LABEL[r.status]}
                   </span>
-                  <span className="text-sm font-semibold text-[#B88F4D] shrink-0 w-16 text-right">{Math.round(r.total_price)} €</span>
+                  <span className="text-sm font-semibold text-[#7F6129] shrink-0 w-16 text-right">{Math.round(r.total_price)} €</span>
                 </li>
               );
             })}
@@ -314,13 +314,13 @@ function Kpi({ icon: Icon, label, value, accent }: {
 }) {
   return (
     <div className={`rounded-2xl border p-3 sm:p-4 ${
-      accent ? 'bg-[#B88F4D] text-white border-[#B88F4D]' : 'bg-white text-[#2A241C] border-[#DDCCB2]'
+      accent ? 'bg-[#7F6129] text-white border-[#7F6129]' : 'bg-white text-[#2A241C] border-[#DDCCB2]'
     }`}>
       <div className="flex items-center justify-between gap-2">
-        <p className={`text-[10px] uppercase tracking-widest ${accent ? 'text-white/85' : 'text-[#8B7F6E]'} truncate`}>
+        <p className={`text-xs uppercase tracking-widest ${accent ? 'text-white/85' : 'text-[#6B6152]'} truncate`}>
           {label}
         </p>
-        <Icon className={`w-4 h-4 shrink-0 ${accent ? 'text-white/85' : 'text-[#B88F4D]'}`} />
+        <Icon className={`w-4 h-4 shrink-0 ${accent ? 'text-white/85' : 'text-[#7F6129]'}`} />
       </div>
       <p className="mt-1 text-xl sm:text-2xl font-serif truncate">{value}</p>
     </div>
@@ -338,7 +338,7 @@ function ChartSkeleton() {
 function EmptyState({ label }: { label: string }) {
   return (
     <div className="h-56 rounded-xl border border-dashed border-[#DDCCB2] bg-[#F6F0DF]/40 flex items-center justify-center">
-      <p className="text-sm text-[#8B7F6E]">{label}</p>
+      <p className="text-sm text-[#6B6152]">{label}</p>
     </div>
   );
 }

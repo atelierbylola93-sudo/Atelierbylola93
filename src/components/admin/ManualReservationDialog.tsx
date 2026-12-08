@@ -122,7 +122,7 @@ export function ManualReservationDialog({ open, onOpenChange, prefill, onCreated
         <DialogHeader className="px-5 sm:px-7 py-4 border-b border-[#DDCCB2] sticky top-0 bg-white z-10">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.3em] text-[#B88F4D] font-semibold">Nouveau RDV</p>
+              <p className="text-xs uppercase tracking-[0.3em] text-[#7F6129] font-semibold">Nouveau RDV</p>
               <DialogTitle className="font-serif text-xl text-[#2A241C] mt-1">Créer une réservation</DialogTitle>
             </div>
             <button onClick={() => onOpenChange(false)} className="h-9 w-9 rounded-full bg-[#EFE7D2] inline-flex items-center justify-center" aria-label="Fermer">
@@ -160,11 +160,11 @@ export function ManualReservationDialog({ open, onOpenChange, prefill, onCreated
           {/* Services */}
           <div>
             <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
-              <p className="text-[10px] uppercase tracking-widest text-[#8B7F6E]">Prestations *</p>
+              <p className="text-xs uppercase tracking-widest text-[#6B6152]">Prestations *</p>
               <div className="flex gap-1 overflow-x-auto max-w-full">
                 {categories.map((c) => (
                   <button key={c} onClick={() => setCategory(c)}
-                    className={`h-7 px-2.5 rounded-full text-[11px] shrink-0 border transition-colors ${
+                    className={`h-7 px-2.5 rounded-full text-xs shrink-0 border transition-colors ${
                       category === c ? 'bg-[#2A241C] text-white border-[#2A241C]' : 'bg-white text-[#2A241C] border-[#DDCCB2] hover:bg-[#EFE7D2]'
                     }`}>
                     {c}
@@ -185,7 +185,7 @@ export function ManualReservationDialog({ open, onOpenChange, prefill, onCreated
                       }`}
                     >
                       <span className={`h-6 w-6 rounded-full inline-flex items-center justify-center shrink-0 ${
-                        on ? 'bg-[#B88F4D] text-white' : 'bg-white border border-[#DDCCB2] text-[#8B7F6E]'
+                        on ? 'bg-[#7F6129] text-white' : 'bg-white border border-[#DDCCB2] text-[#6B6152]'
                       }`}>
                         {on ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
                       </span>
@@ -193,7 +193,7 @@ export function ManualReservationDialog({ open, onOpenChange, prefill, onCreated
                         <span className="block text-sm font-medium text-[#2A241C] truncate">{s.name}</span>
                         <span className="block text-xs text-[#6E6455]">{formatDuree(s.duration_min)} • {s.category}</span>
                       </span>
-                      <span className="text-sm font-semibold text-[#B88F4D]">{s.priceOnQuote ? 'Sur devis' : `${s.price} €`}</span>
+                      <span className="text-sm font-semibold text-[#7F6129]">{s.priceOnQuote ? 'Sur devis' : `${s.price} €`}</span>
                     </button>
                   </li>
                 );
@@ -204,7 +204,7 @@ export function ManualReservationDialog({ open, onOpenChange, prefill, onCreated
                 <div className="text-xs text-[#6E6455]">
                   {selected.length} prestation{selected.length > 1 ? 's' : ''} • {formatDuree(duration_min)}
                 </div>
-                <div className="text-base font-semibold text-[#B88F4D]">{selected.some((x) => x.priceOnQuote) ? (total_price > 0 ? `${total_price} € + sur devis` : 'Sur devis') : `${total_price} €`}</div>
+                <div className="text-base font-semibold text-[#7F6129]">{selected.some((x) => x.priceOnQuote) ? (total_price > 0 ? `${total_price} € + sur devis` : 'Sur devis') : `${total_price} €`}</div>
               </div>
             )}
           </div>
@@ -218,7 +218,7 @@ export function ManualReservationDialog({ open, onOpenChange, prefill, onCreated
             </Field>
             <Field label={`Créneau * ${loadingSlots ? '(chargement…)' : selected.length === 0 ? '(sélectionnez une prestation)' : ''}`}>
               {slots.length === 0 ? (
-                <div className="h-11 px-3 rounded-lg border border-dashed border-[#DDCCB2] bg-[#F6F0DF] text-xs text-[#8B7F6E] inline-flex items-center">
+                <div className="h-11 px-3 rounded-lg border border-dashed border-[#DDCCB2] bg-[#F6F0DF] text-xs text-[#6B6152] inline-flex items-center">
                   {loadingSlots ? <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" /> : null}
                   {!date ? 'Choisissez une date' : selected.length === 0 ? 'Choisissez une prestation' : 'Aucun créneau disponible'}
                 </div>
@@ -257,7 +257,7 @@ export function ManualReservationDialog({ open, onOpenChange, prefill, onCreated
           <button
             onClick={submit}
             disabled={!canSubmit}
-            className="ml-auto h-11 px-6 rounded-full bg-[#B88F4D] text-white text-sm font-medium hover:bg-[#A17E60] disabled:opacity-40 inline-flex items-center gap-2"
+            className="ml-auto h-11 px-6 rounded-full bg-[#7F6129] text-white text-sm font-medium hover:bg-[#6B5022] disabled:opacity-40 inline-flex items-center gap-2"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
             Confirmer le RDV
@@ -271,7 +271,7 @@ export function ManualReservationDialog({ open, onOpenChange, prefill, onCreated
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="block text-[10px] uppercase tracking-widest text-[#8B7F6E] mb-1">{label}</span>
+      <span className="block text-xs uppercase tracking-widest text-[#6B6152] mb-1">{label}</span>
       {children}
     </label>
   );

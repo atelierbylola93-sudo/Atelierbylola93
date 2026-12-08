@@ -417,6 +417,117 @@ export const createManualReservation = createServerFn({ method: 'POST' })
     return { ok: true, id: inserted.id, reference: inserted.reference };
   });
 
+/**
+ * Déplace un rendez-vous (glisser-déposer de l'agenda).
+ *
+ * Mêmes garde-fous qu'une création manuelle : jour ouvert, départ dans les
+ * horaires, ni pause, ni créneau bloqué, ni autre rendez-vous. Le rendez-vous
+ * déplacé est exclu de ses propres conflits. La contrainte d'exclusion en base
+ * reste le dernier rempart contre deux déplacements simultanés.
+ */
+export const rescheduleReservation = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string; appointment_date: string; appointment_time: string }) =>
+    z.object({
+      id: z.string().uuid(),
+      appointment_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      appointment_time: z.string().regex(/^\d{2}:\d{2}$/),
+    }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: role } = await context.supabase
+      .from('user_roles').select('role').eq('user_id', context.userId).eq('role', 'admin').maybeSingle();
+    if (!role) throw new Error('Forbidden');
+
+    const { data: resv, error: errResv } = await context.supabase
+      .from('reservations').select('id,status,duration_min').eq('id', data.id).is('deleted_at', null).maybeSingle();
+    if (errResv) throw new Error(errResv.message);
+    if (!resv) throw new Error('Réservation introuvable.');
+    if (resv.status !== 'pending' && resv.status !== 'confirmed') {
+      throw new Error('Seul un rendez-vous en attente ou confirmé peut être déplacé.');
+    }
+
+    const duration = resv.duration_min || 60;
+    const startMin = toMinLocal(data.appointment_time);
+    const endMin = startMin + duration;
+    const weekday = new Date(data.appointment_date + 'T00:00:00Z').getUTCDay();
+
+    const [hoursRes, closedRes, blockedRes, resvRes] = await Promise.all([
+      context.supabase.from('business_hours')
+        .select('is_open,open_time,close_time,break_start,break_end').eq('weekday', weekday).maybeSingle(),
+      context.supabase.from('closed_dates')
+        .select('date').eq('date', data.appointment_date).maybeSingle(),
+      context.supabase.from('blocked_slots')
+        .select('start_time,end_time').eq('date', data.appointment_date),
+      context.supabase.from('reservations')
+        .select('id,appointment_time,duration_min')
+        .eq('appointment_date', data.appointment_date)
+        .is('deleted_at', null)
+        .neq('status', 'cancelled')
+        .neq('id', data.id),
+    ]);
+
+    if (!hoursRes.data || !hoursRes.data.is_open || closedRes.data) {
+      throw new Error('Le salon est fermé ce jour-là.');
+    }
+    const openMin = toMinLocal(hoursRes.data.open_time as string);
+    const closeMin = toMinLocal(hoursRes.data.close_time as string);
+    if (startMin < openMin || startMin > closeMin) {
+      throw new Error('Ce créneau est en dehors des horaires d\u2019ouverture.');
+    }
+    const conflicts: Array<[number, number]> = [];
+    if (hoursRes.data.break_start && hoursRes.data.break_end) {
+      conflicts.push([toMinLocal(hoursRes.data.break_start as string), toMinLocal(hoursRes.data.break_end as string)]);
+    }
+    (blockedRes.data ?? []).forEach((b) =>
+      conflicts.push([toMinLocal(b.start_time as string), toMinLocal(b.end_time as string)]),
+    );
+    (resvRes.data ?? []).forEach((r) => {
+      const s = toMinLocal(r.appointment_time as string);
+      conflicts.push([s, s + ((r.duration_min as number) || 60)]);
+    });
+    if (conflicts.some(([bs, be]) => startMin < be && endMin > bs)) {
+      throw new Error('Ce créneau est déjà pris ou bloqué.');
+    }
+
+    const { error } = await context.supabase
+      .from('reservations')
+      .update({ appointment_date: data.appointment_date, appointment_time: data.appointment_time })
+      .eq('id', data.id);
+    if (error) {
+      if (error.code === '23P01') throw new Error('Ce créneau vient d\u2019être pris.');
+      throw new Error(error.message);
+    }
+    return { ok: true };
+  });
+
+/** Change le statut de plusieurs réservations d'un coup (actions groupées). */
+export const bulkUpdateReservationStatus = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { ids: string[]; status: 'pending' | 'confirmed' | 'cancelled' | 'done' | 'no_show' }) =>
+    z.object({
+      ids: z.array(z.string().uuid()).min(1).max(500),
+      status: z.enum(['pending', 'confirmed', 'cancelled', 'done', 'no_show']),
+    }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: role } = await context.supabase
+      .from('user_roles').select('role').eq('user_id', context.userId).eq('role', 'admin').maybeSingle();
+    if (!role) throw new Error('Forbidden');
+    const { data: maj, error } = await context.supabase
+      .from('reservations')
+      .update({ status: data.status })
+      .in('id', data.ids)
+      .is('deleted_at', null)
+      .select('id');
+    if (error) {
+      // Remettre en attente/confirmé une annulée peut heurter un autre RDV.
+      if (error.code === '23P01') throw new Error('Une des réservations chevauche un autre rendez-vous : rien n\u2019a été modifié.');
+      throw new Error(error.message);
+    }
+    return { ok: true, count: maj?.length ?? 0 };
+  });
+
 // ---------- Statistiques ----------
 
 export const getAdminStats = createServerFn({ method: 'GET' })
