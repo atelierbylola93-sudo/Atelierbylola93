@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { Search, Loader2, Tag, Percent, ChevronDown, Check, X } from 'lucide-react';
+import { Search, Loader2, Tag, Percent, ChevronDown, Check, X, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  listCatalogueAdmin, updateService, setServicePromo, updateUpsell,
+  listCatalogueAdmin, createService, updateService, setServicePromo,
+  createUpsell, updateUpsell, deleteUpsell,
 } from '@/lib/admin.functions';
 import { formatDuree, formatJour, prixEffectif } from '@/lib/catalogue';
 
@@ -43,12 +44,19 @@ export function CatalogueTab() {
   const enregistrer = useServerFn(updateService);
   const promotionner = useServerFn(setServicePromo);
   const majFinition = useServerFn(updateUpsell);
+  const creer = useServerFn(createService);
+  const actionsFinition: ActionsFinition = {
+    creer: useServerFn(createUpsell),
+    maj: majFinition,
+    supprimer: useServerFn(deleteUpsell),
+  };
 
   const [services, setServices] = useState<ServiceRow[]>([]);
   const [upsells, setUpsells] = useState<UpsellRow[]>([]);
   const [chargement, setChargement] = useState(true);
   const [recherche, setRecherche] = useState('');
   const [ouvert, setOuvert] = useState<string | null>(null);
+  const [creation, setCreation] = useState(false);
 
   const load = useCallback(async () => {
     setChargement(true);
@@ -85,6 +93,16 @@ export function CatalogueTab() {
   }, [filtres]);
 
   const nbPromos = services.filter((s) => prixEffectif(s).enPromo).length;
+  const categories = useMemo(() => [...new Set(services.map((s) => s.category))], [services]);
+
+  const creerPrestation = async (v: ValeursPrestation) => {
+    const r = await creer({ data: v });
+    toast.success(`${v.name} ajoutée au catalogue`);
+    setCreation(false);
+    setRecherche('');
+    await load();
+    setOuvert(r.id);
+  };
 
   return (
     <section className="space-y-4">
@@ -96,7 +114,8 @@ export function CatalogueTab() {
             {services.length} prestations · {nbPromos > 0 ? `${nbPromos} promotion${nbPromos > 1 ? 's' : ''} en cours` : 'aucune promotion en cours'}
           </p>
         </div>
-        <div className="relative w-full sm:w-72">
+        <div className="flex gap-2 w-full sm:w-auto">
+        <div className="relative flex-1 sm:w-72">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8B7F6E]" />
           <input
             type="search"
@@ -106,7 +125,33 @@ export function CatalogueTab() {
             className="h-11 pl-9 pr-3 rounded-full border border-[#DDCCB2] bg-white text-sm w-full focus:outline-none focus:ring-2 focus:ring-[#B88F4D]"
           />
         </div>
+        <button
+          onClick={() => setCreation(true)}
+          disabled={creation}
+          className="h-11 px-4 rounded-full bg-[#2A241C] text-white text-sm font-medium inline-flex items-center gap-2 shrink-0 disabled:opacity-40"
+        >
+          <Plus className="w-4 h-4" /> Nouvelle prestation
+        </button>
+        </div>
       </div>
+
+      {creation && (
+        <div className="bg-white rounded-2xl border-2 border-[#B88F4D] p-5">
+          <h3 className="font-serif text-base text-[#2A241C] mb-1">Nouvelle prestation</h3>
+          <p className="text-xs text-[#6E6455] mb-4">
+            Elle sera proposée à la réservation dès son enregistrement, sauf si vous décochez « Visible sur le site ».
+            Les finitions et promotions s'ajoutent ensuite, depuis sa fiche.
+          </p>
+          <FormulairePrestation
+            initiales={VIDE}
+            categories={categories}
+            libelle="Créer la prestation"
+            avecVisibilite
+            onValider={creerPrestation}
+            onAnnuler={() => setCreation(false)}
+          />
+        </div>
+      )}
 
       <div className="rounded-xl border border-[#DDCCB2] bg-[#FBF7EF] px-4 py-3 text-xs text-[#6E6455]">
         Un tarif modifié ici s'applique immédiatement sur le site et dans les rendez-vous à venir.
@@ -134,9 +179,10 @@ export function CatalogueTab() {
                 finitions={upsells.filter((u) => u.service_id === s.id)}
                 ouvert={ouvert === s.id}
                 onToggle={() => setOuvert(ouvert === s.id ? null : s.id)}
+                categories={categories}
                 onEnregistre={enregistrer}
                 onPromo={promotionner}
-                onFinition={majFinition}
+                onFinition={actionsFinition}
                 onRecharger={load}
               />
             ))}
@@ -159,47 +205,41 @@ interface LigneProps {
   service: ServiceRow;
   finitions: UpsellRow[];
   ouvert: boolean;
+  categories: string[];
   onToggle: () => void;
   onEnregistre: ReturnType<typeof useServerFn<typeof updateService>>;
   onPromo: ReturnType<typeof useServerFn<typeof setServicePromo>>;
-  onFinition: ReturnType<typeof useServerFn<typeof updateUpsell>>;
+  onFinition: ActionsFinition;
   onRecharger: () => void;
 }
 
 function LignePrestation({
-  service, finitions, ouvert, onToggle, onEnregistre, onPromo, onFinition, onRecharger,
+  service, finitions, ouvert, categories, onToggle, onEnregistre, onPromo, onFinition, onRecharger,
 }: LigneProps) {
-  const [prix, setPrix] = useState(String(service.price));
-  const [duree, setDuree] = useState(String(service.duration_min));
-  const [enregistrement, setEnregistrement] = useState(false);
-
   const [promoPrix, setPromoPrix] = useState(service.promo_price !== null ? String(service.promo_price) : '');
   const [promoDebut, setPromoDebut] = useState(service.promo_start ?? aujourdhui());
   const [promoFin, setPromoFin] = useState(service.promo_end ?? dansUnMois());
   const [promoEnCours, setPromoEnCours] = useState(false);
 
   useEffect(() => {
-    setPrix(String(service.price));
-    setDuree(String(service.duration_min));
     setPromoPrix(service.promo_price !== null ? String(service.promo_price) : '');
     setPromoDebut(service.promo_start ?? aujourdhui());
     setPromoFin(service.promo_end ?? dansUnMois());
   }, [service]);
 
   const etat = prixEffectif(service);
-  const modifie = Number(prix) !== Number(service.price) || Number(duree) !== service.duration_min;
 
-  const sauver = async () => {
-    setEnregistrement(true);
-    try {
-      await onEnregistre({ data: { id: service.id, price: Number(prix), duration_min: Number(duree) } });
-      toast.success(`${service.name} mis à jour`);
-      onRecharger();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Enregistrement impossible');
-    } finally {
-      setEnregistrement(false);
-    }
+  const sauver = async (v: ValeursPrestation) => {
+    // Seuls les champs changés partent : un tarif inchangé ne doit pas buter
+    // sur la promotion en cours.
+    const { active: _visible, ...champs } = v;
+    const patch = Object.fromEntries(
+      Object.entries(champs).filter(([k, val]) => val !== service[k as keyof ServiceRow]),
+    ) as Partial<ValeursPrestation>;
+    if (Object.keys(patch).length === 0) return;
+    await onEnregistre({ data: { id: service.id, ...patch } });
+    toast.success(`${v.name} mise à jour`);
+    onRecharger();
   };
 
   const basculerActif = async () => {
@@ -288,40 +328,24 @@ function LignePrestation({
       {/* Édition */}
       {ouvert && (
         <div className="px-5 pb-5 space-y-4 bg-[#FBF7EF] border-t border-[#EFE7D2]">
-          {/* Tarif et durée */}
-          <div className="pt-4 flex flex-wrap items-end gap-3">
-            <label className="block">
-              <span className="block text-[10px] uppercase tracking-widest text-[#8B7F6E] mb-1">Tarif (€)</span>
-              <input
-                type="number" min={0} step={1} inputMode="decimal"
-                value={prix}
-                onChange={(e) => setPrix(e.target.value)}
-                className="h-11 w-28 px-3 rounded-lg border border-[#DDCCB2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#B88F4D]"
-              />
-            </label>
-            <label className="block">
-              <span className="block text-[10px] uppercase tracking-widest text-[#8B7F6E] mb-1">Durée (min)</span>
-              <input
-                type="number" min={5} step={5} inputMode="numeric"
-                value={duree}
-                onChange={(e) => setDuree(e.target.value)}
-                className="h-11 w-28 px-3 rounded-lg border border-[#DDCCB2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#B88F4D]"
-              />
-            </label>
-            <button
-              onClick={sauver}
-              disabled={!modifie || enregistrement}
-              className="h-11 px-4 rounded-lg bg-[#2A241C] text-white text-sm font-medium disabled:opacity-40 inline-flex items-center gap-2"
-            >
-              {enregistrement ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-              Enregistrer
-            </button>
+          <div className="pt-4 flex justify-end">
             <button
               onClick={basculerActif}
-              className="h-11 px-4 rounded-lg border border-[#DDCCB2] bg-white text-sm text-[#2A241C] hover:bg-[#EFE7D2] ml-auto"
+              className="h-10 px-4 rounded-lg border border-[#DDCCB2] bg-white text-sm text-[#2A241C] hover:bg-[#EFE7D2]"
             >
               {service.active ? 'Masquer du site' : 'Remettre en ligne'}
             </button>
+          </div>
+
+          {/* Fiche */}
+          <div className="rounded-xl border border-[#DDCCB2] bg-white p-4">
+            <h4 className="text-sm font-semibold text-[#2A241C] mb-3">Fiche de la prestation</h4>
+            <FormulairePrestation
+              initiales={valeursDe(service)}
+              categories={categories}
+              libelle="Enregistrer"
+              onValider={sauver}
+            />
           </div>
 
           {/* Promotion */}
@@ -400,41 +424,114 @@ function LignePrestation({
           </div>
 
           {/* Finitions */}
-          {finitions.length > 0 && (
-            <div className="rounded-xl border border-[#DDCCB2] bg-white p-4">
-              <h4 className="text-sm font-semibold text-[#2A241C] mb-3">Finitions proposées</h4>
-              <ul className="space-y-2">
-                {finitions.map((f) => (
-                  <LigneFinition key={f.id} finition={f} onMaj={onFinition} onRecharger={onRecharger} />
-                ))}
-              </ul>
-            </div>
-          )}
+          <BlocFinitions
+            serviceId={service.id}
+            finitions={finitions}
+            actions={onFinition}
+            onRecharger={onRecharger}
+          />
         </div>
       )}
     </li>
   );
 }
 
-// ---------------------------------------------------------------- finition
 
-function LigneFinition({
-  finition, onMaj, onRecharger,
+// ---------------------------------------------------------------- formulaire
+
+export interface ValeursPrestation {
+  name: string;
+  category: string;
+  description: string;
+  price: number;
+  duration_min: number;
+  price_on_quote: boolean;
+  price_note: string | null;
+  active: boolean;
+}
+
+const VIDE: ValeursPrestation = {
+  name: '', category: '', description: '', price: 0, duration_min: 60,
+  price_on_quote: false, price_note: null, active: true,
+};
+
+function valeursDe(s: ServiceRow): ValeursPrestation {
+  return {
+    name: s.name,
+    category: s.category,
+    description: s.description,
+    price: Number(s.price),
+    duration_min: s.duration_min,
+    price_on_quote: s.price_on_quote,
+    price_note: s.price_note,
+    active: s.active,
+  };
+}
+
+const champ =
+  'h-11 w-full px-3 rounded-lg border border-[#DDCCB2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#B88F4D]';
+const etiquette = 'block text-[10px] uppercase tracking-widest text-[#8B7F6E] mb-1';
+
+function FormulairePrestation({
+  initiales, categories, libelle, avecVisibilite = false, onValider, onAnnuler,
 }: {
-  finition: UpsellRow;
-  onMaj: ReturnType<typeof useServerFn<typeof updateUpsell>>;
-  onRecharger: () => void;
+  initiales: ValeursPrestation;
+  categories: string[];
+  libelle: string;
+  avecVisibilite?: boolean;
+  onValider: (v: ValeursPrestation) => Promise<void>;
+  onAnnuler?: () => void;
 }) {
-  const [prix, setPrix] = useState(String(finition.price));
+  const [nom, setNom] = useState(initiales.name);
+  const [categorie, setCategorie] = useState(initiales.category);
+  const [description, setDescription] = useState(initiales.description);
+  const [prix, setPrix] = useState(String(initiales.price));
+  const [duree, setDuree] = useState(String(initiales.duration_min));
+  const [surDevis, setSurDevis] = useState(initiales.price_on_quote);
+  const [note, setNote] = useState(initiales.price_note ?? '');
+  const [visible, setVisible] = useState(initiales.active);
   const [occupe, setOccupe] = useState(false);
-  useEffect(() => { setPrix(String(finition.price)); }, [finition]);
 
-  const sauver = async () => {
+  // Rechargement après enregistrement : le formulaire reprend les valeurs en base.
+  useEffect(() => {
+    setNom(initiales.name);
+    setCategorie(initiales.category);
+    setDescription(initiales.description);
+    setPrix(String(initiales.price));
+    setDuree(String(initiales.duration_min));
+    setSurDevis(initiales.price_on_quote);
+    setNote(initiales.price_note ?? '');
+    setVisible(initiales.active);
+  }, [initiales]);
+
+  const valeurs: ValeursPrestation = {
+    name: nom.trim(),
+    category: categorie.trim(),
+    description: description.trim(),
+    price: surDevis ? 0 : Number(prix),
+    duration_min: Number(duree),
+    price_on_quote: surDevis,
+    price_note: note.trim() || null,
+    active: visible,
+  };
+
+  const erreur =
+    !valeurs.name ? 'Le nom est obligatoire.'
+      : !valeurs.category ? 'Choisissez ou saisissez une catégorie.'
+        : !surDevis && (prix.trim() === '' || !Number.isFinite(valeurs.price) || valeurs.price < 0) ? 'Le tarif doit être un montant positif.'
+          : !Number.isInteger(valeurs.duration_min) || valeurs.duration_min < 5 || valeurs.duration_min > 1440 ? 'La durée doit être comprise entre 5 et 1440 minutes.'
+            : null;
+
+  const modifie = (Object.keys(valeurs) as (keyof ValeursPrestation)[]).some((k) => {
+    if (k === 'price' && surDevis) return !initiales.price_on_quote;
+    return valeurs[k] !== initiales[k];
+  });
+
+  const valider = async () => {
+    if (erreur) return;
     setOccupe(true);
     try {
-      await onMaj({ data: { id: finition.id, price: Number(prix) } });
-      toast.success('Finition mise à jour');
-      onRecharger();
+      await onValider(valeurs);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Enregistrement impossible');
     } finally {
@@ -442,9 +539,232 @@ function LigneFinition({
     }
   };
 
+  const idListe = `categories-${useMemo(() => Math.random().toString(36).slice(2), [])}`;
+
   return (
-    <li className="flex items-center gap-3">
-      <span className="text-sm text-[#2A241C] flex-1 min-w-0 truncate">{finition.name}</span>
+    <div className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block">
+          <span className={etiquette}>Nom</span>
+          <input value={nom} onChange={(e) => setNom(e.target.value)} maxLength={200} className={champ} placeholder="Soin éclat express" />
+        </label>
+        <label className="block">
+          <span className={etiquette}>Catégorie</span>
+          <input
+            value={categorie}
+            onChange={(e) => setCategorie(e.target.value)}
+            list={idListe}
+            maxLength={80}
+            className={champ}
+            placeholder="Choisir ou créer une catégorie"
+          />
+          <datalist id={idListe}>
+            {categories.map((c) => <option key={c} value={c} />)}
+          </datalist>
+        </label>
+      </div>
+
+      <label className="block">
+        <span className={etiquette}>Description</span>
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          maxLength={1000}
+          rows={3}
+          className="w-full px-3 py-2 rounded-lg border border-[#DDCCB2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#B88F4D]"
+          placeholder="Ce que comprend le soin, en une ou deux phrases."
+        />
+      </label>
+
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="block">
+          <span className={etiquette}>Tarif (€)</span>
+          <input
+            type="number" min={0} step={1} inputMode="decimal"
+            value={surDevis ? '' : prix}
+            disabled={surDevis}
+            placeholder={surDevis ? 'Sur devis' : ''}
+            onChange={(e) => setPrix(e.target.value)}
+            className={`${champ} !w-28 disabled:bg-[#F4EFE6]`}
+          />
+        </label>
+        <label className="block">
+          <span className={etiquette}>Durée (min)</span>
+          <input
+            type="number" min={5} step={5} inputMode="numeric"
+            value={duree}
+            onChange={(e) => setDuree(e.target.value)}
+            className={`${champ} !w-28`}
+          />
+        </label>
+        <label className="h-11 inline-flex items-center gap-2 text-sm text-[#2A241C] cursor-pointer">
+          <input type="checkbox" checked={surDevis} onChange={(e) => setSurDevis(e.target.checked)} className="w-4 h-4 accent-[#B88F4D]" />
+          Sur devis
+        </label>
+        {avecVisibilite && (
+          <label className="h-11 inline-flex items-center gap-2 text-sm text-[#2A241C] cursor-pointer">
+            <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} className="w-4 h-4 accent-[#B88F4D]" />
+            Visible sur le site
+          </label>
+        )}
+      </div>
+
+      {surDevis && (
+        <p className="text-[11px] text-[#8B7F6E]">
+          Aucun montant n'est facturé à la réservation : le tarif est fixé au diagnostic.
+          {!initiales.price_on_quote && ' Une promotion en cours sera retirée.'}
+        </p>
+      )}
+
+      <label className="block">
+        <span className={etiquette}>Précision sur le tarif (facultatif)</span>
+        <input
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          maxLength={500}
+          className={champ}
+          placeholder="Ex. : tarif établi au diagnostic, selon la longueur"
+        />
+      </label>
+
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <button
+          onClick={valider}
+          disabled={!!erreur || !modifie || occupe}
+          className="h-11 px-4 rounded-lg bg-[#2A241C] text-white text-sm font-medium disabled:opacity-40 inline-flex items-center gap-2"
+        >
+          {occupe ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+          {libelle}
+        </button>
+        {onAnnuler && (
+          <button
+            onClick={onAnnuler}
+            className="h-11 px-4 rounded-lg border border-[#DDCCB2] bg-white text-sm text-[#2A241C] hover:bg-[#EFE7D2]"
+          >
+            Annuler
+          </button>
+        )}
+        {modifie && erreur && <span className="text-xs text-[#9E2B25] font-medium">{erreur}</span>}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- finitions
+
+interface ActionsFinition {
+  creer: ReturnType<typeof useServerFn<typeof createUpsell>>;
+  maj: ReturnType<typeof useServerFn<typeof updateUpsell>>;
+  supprimer: ReturnType<typeof useServerFn<typeof deleteUpsell>>;
+}
+
+function BlocFinitions({
+  serviceId, finitions, actions, onRecharger,
+}: {
+  serviceId: string;
+  finitions: UpsellRow[];
+  actions: ActionsFinition;
+  onRecharger: () => void;
+}) {
+  const [nom, setNom] = useState('');
+  const [prix, setPrix] = useState('');
+  const [occupe, setOccupe] = useState(false);
+
+  const ajouter = async () => {
+    setOccupe(true);
+    try {
+      await actions.creer({ data: { service_id: serviceId, name: nom.trim(), price: Number(prix), description: '' } });
+      toast.success('Finition ajoutée');
+      setNom('');
+      setPrix('');
+      onRecharger();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Ajout impossible');
+    } finally {
+      setOccupe(false);
+    }
+  };
+
+  const prixValide = prix.trim() !== '' && Number.isFinite(Number(prix)) && Number(prix) >= 0;
+
+  return (
+    <div className="rounded-xl border border-[#DDCCB2] bg-white p-4">
+      <h4 className="text-sm font-semibold text-[#2A241C] mb-1">Finitions proposées</h4>
+      <p className="text-[11px] text-[#8B7F6E] mb-3">Options que la cliente peut ajouter au moment de réserver.</p>
+      {finitions.length > 0 && (
+        <ul className="space-y-2 mb-3">
+          {finitions.map((f) => (
+            <LigneFinition key={f.id} finition={f} actions={actions} onRecharger={onRecharger} />
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#EFE7D2]">
+        <input
+          value={nom}
+          onChange={(e) => setNom(e.target.value)}
+          maxLength={200}
+          placeholder="Nouvelle finition"
+          className="h-10 flex-1 min-w-[10rem] px-3 rounded-lg border border-[#DDCCB2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#B88F4D]"
+        />
+        <input
+          type="number" min={0} step={1} inputMode="decimal"
+          value={prix}
+          onChange={(e) => setPrix(e.target.value)}
+          placeholder="Prix"
+          className="h-10 w-24 px-2 rounded-lg border border-[#DDCCB2] bg-white text-sm text-right focus:outline-none focus:ring-2 focus:ring-[#B88F4D]"
+        />
+        <span className="text-sm text-[#8B7F6E]">€</span>
+        <button
+          onClick={ajouter}
+          disabled={occupe || !nom.trim() || !prixValide}
+          className="h-10 px-3 rounded-lg bg-[#2A241C] text-white text-xs inline-flex items-center gap-1 disabled:opacity-40"
+        >
+          <Plus className="w-3.5 h-3.5" /> Ajouter
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function LigneFinition({
+  finition, actions, onRecharger,
+}: {
+  finition: UpsellRow;
+  actions: ActionsFinition;
+  onRecharger: () => void;
+}) {
+  const [nom, setNom] = useState(finition.name);
+  const [prix, setPrix] = useState(String(finition.price));
+  const [occupe, setOccupe] = useState(false);
+  useEffect(() => {
+    setNom(finition.name);
+    setPrix(String(finition.price));
+  }, [finition]);
+
+  const executer = async (action: () => Promise<unknown>, succes: string) => {
+    setOccupe(true);
+    try {
+      await action();
+      toast.success(succes);
+      onRecharger();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Modification impossible');
+    } finally {
+      setOccupe(false);
+    }
+  };
+
+  const modifie = nom.trim() !== finition.name || Number(prix) !== Number(finition.price);
+  const valide = nom.trim() !== '' && prix.trim() !== '' && Number(prix) >= 0;
+
+  return (
+    <li className={`flex flex-wrap items-center gap-2 ${finition.active ? '' : 'opacity-60'}`}>
+      <input
+        value={nom}
+        onChange={(e) => setNom(e.target.value)}
+        maxLength={200}
+        className="h-10 flex-1 min-w-[10rem] px-3 rounded-lg border border-[#DDCCB2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#B88F4D]"
+      />
       <input
         type="number" min={0} step={1} inputMode="decimal"
         value={prix}
@@ -453,11 +773,35 @@ function LigneFinition({
       />
       <span className="text-sm text-[#8B7F6E]">€</span>
       <button
-        onClick={sauver}
-        disabled={occupe || Number(prix) === Number(finition.price)}
+        onClick={() => executer(
+          () => actions.maj({ data: { id: finition.id, name: nom.trim(), price: Number(prix) } }),
+          'Finition mise à jour',
+        )}
+        disabled={occupe || !modifie || !valide}
         className="h-10 px-3 rounded-lg bg-[#2A241C] text-white text-xs disabled:opacity-40"
       >
         {occupe ? '…' : 'OK'}
+      </button>
+      <button
+        onClick={() => executer(
+          () => actions.maj({ data: { id: finition.id, active: !finition.active } }),
+          finition.active ? 'Finition masquée' : 'Finition remise en ligne',
+        )}
+        disabled={occupe}
+        className="h-10 px-3 rounded-lg border border-[#DDCCB2] bg-white text-xs text-[#2A241C] hover:bg-[#EFE7D2]"
+      >
+        {finition.active ? 'Masquer' : 'Afficher'}
+      </button>
+      <button
+        onClick={() => {
+          if (!window.confirm(`Supprimer la finition « ${finition.name} » ? Les réservations passées la conservent.`)) return;
+          executer(() => actions.supprimer({ data: { id: finition.id } }), 'Finition supprimée');
+        }}
+        disabled={occupe}
+        aria-label={`Supprimer ${finition.name}`}
+        className="h-10 w-10 inline-flex items-center justify-center rounded-lg border border-[#DDCCB2] bg-white text-[#9E2B25] hover:bg-red-50"
+      >
+        <Trash2 className="w-4 h-4" />
       </button>
     </li>
   );
