@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState, useCallback } from 'react';
 import { useServerFn } from '@tanstack/react-start';
-import { CalendarDays, ListChecks, SlidersHorizontal, BarChart3, Tag, LogOut, Plus, RefreshCw } from 'lucide-react';
+import { Sun, CalendarDays, ListChecks, SlidersHorizontal, BarChart3, Tag, LogOut, Plus, RefreshCw } from 'lucide-react';
 import { Toaster } from '@/components/ui/sonner';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,6 +11,7 @@ import { ReservationsTab } from '@/components/admin/ReservationsTab';
 import { AvailabilityTab } from '@/components/admin/AvailabilityTab';
 import { StatsTab } from '@/components/admin/StatsTab';
 import { CatalogueTab } from '@/components/admin/CatalogueTab';
+import { TodayTab } from '@/components/admin/TodayTab';
 import { ManualReservationDialog } from '@/components/admin/ManualReservationDialog';
 import type { AdminReservation } from '@/components/admin/types';
 
@@ -25,9 +26,10 @@ export const Route = createFileRoute('/admin')({
   component: AdminPage,
 });
 
-type TabKey = 'agenda' | 'reservations' | 'disponibilites' | 'tarifs' | 'stats';
+type TabKey = 'today' | 'agenda' | 'reservations' | 'disponibilites' | 'tarifs' | 'stats';
 
 const TABS: { key: TabKey; label: string; icon: typeof CalendarDays }[] = [
+  { key: 'today', label: "Aujourd'hui", icon: Sun },
   { key: 'agenda', label: 'Agenda', icon: CalendarDays },
   { key: 'reservations', label: 'Réservations', icon: ListChecks },
   { key: 'disponibilites', label: 'Disponibilités', icon: SlidersHorizontal },
@@ -39,7 +41,7 @@ function AdminPage() {
   const navigate = useNavigate();
   const list = useServerFn(listReservations);
 
-  const [tab, setTab] = useState<TabKey>('agenda');
+  const [tab, setTab] = useState<TabKey>('today');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [items, setItems] = useState<AdminReservation[]>([]);
@@ -142,9 +144,9 @@ function AdminPage() {
       <header className="sticky top-0 z-30 bg-[#EFE7D2]/95 backdrop-blur border-b border-[#DDCCB2]">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-3">
           <div className="min-w-0 flex items-center gap-3">
-            <div className="hidden sm:flex h-10 w-10 rounded-full bg-[#B88F4D] text-white items-center justify-center font-serif text-lg">L</div>
+            <div className="hidden sm:flex h-10 w-10 rounded-full bg-[#7F6129] text-white items-center justify-center font-serif text-lg">L</div>
             <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-[0.3em] text-[#B88F4D] font-semibold">Espace patron</p>
+              <p className="text-xs uppercase tracking-[0.3em] text-[#7F6129] font-semibold">Espace patron</p>
               <h1 className="text-lg sm:text-xl font-serif text-[#2A241C] truncate">
                 {TABS.find((t) => t.key === tab)?.label}
               </h1>
@@ -154,7 +156,7 @@ function AdminPage() {
             <span className="hidden md:inline text-xs text-[#6E6455] truncate max-w-[200px]">{userEmail}</span>
             <button
               onClick={() => openManualAt()}
-              className="h-10 px-3 sm:px-4 rounded-full bg-[#B88F4D] text-white text-sm font-medium hover:bg-[#A17E60] transition-colors inline-flex items-center gap-1.5 shadow-sm"
+              className="h-10 px-3 sm:px-4 rounded-full bg-[#7F6129] text-white text-sm font-medium hover:bg-[#6B5022] transition-colors inline-flex items-center gap-1.5 shadow-sm"
             >
               <Plus className="w-4 h-4" />
               <span className="hidden sm:inline">Nouveau RDV</span>
@@ -199,7 +201,7 @@ function AdminPage() {
               </button>
             );
           })}
-          <div className="mt-auto text-[11px] text-[#8B7F6E] px-4">
+          <div className="mt-auto text-xs text-[#6B6152] px-4">
             <p className="truncate">{userEmail}</p>
           </div>
         </aside>
@@ -211,12 +213,21 @@ function AdminPage() {
               {error}
             </div>
           )}
+          {tab === 'today' && (
+            <TodayTab
+              reservations={items}
+              loading={loading}
+              onChange={refreshSilently}
+              onNouveauRdv={() => openManualAt()}
+            />
+          )}
           {tab === 'agenda' && (
             <AgendaTab
               reservations={items}
               loading={loading}
               onOpenReservation={(r) => setSelectedResv(r)}
               onOpenEmptySlot={openManualAt}
+              onChange={refreshSilently}
             />
           )}
           {tab === 'reservations' && (
@@ -237,7 +248,7 @@ function AdminPage() {
         className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#DDCCB2] shadow-[0_-8px_24px_rgba(42,36,28,0.06)]"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-6">
           {TABS.map((t) => {
             const Icon = t.icon;
             const active = tab === t.key;
@@ -245,8 +256,8 @@ function AdminPage() {
               <button
                 key={t.key}
                 onClick={() => setTab(t.key)}
-                className={`flex flex-col items-center justify-center gap-1 h-16 text-[11px] transition-colors ${
-                  active ? 'text-[#B88F4D]' : 'text-[#6E6455]'
+                className={`flex flex-col items-center justify-center gap-1 h-16 text-xs transition-colors ${
+                  active ? 'text-[#7F6129]' : 'text-[#6E6455]'
                 }`}
               >
                 <Icon className={`w-5 h-5 ${active ? 'stroke-[2.2]' : ''}`} />

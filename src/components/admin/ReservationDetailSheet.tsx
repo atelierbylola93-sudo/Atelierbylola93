@@ -89,7 +89,7 @@ export function ReservationDetailSheet({ reservation, onClose, onChange }: Props
         {/* Header */}
         <header className="px-5 py-4 border-b border-[#DDCCB2] bg-white flex items-center gap-3 sticky top-0">
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] uppercase tracking-[0.3em] text-[#B88F4D] font-semibold">Réservation</p>
+            <p className="text-xs uppercase tracking-[0.3em] text-[#7F6129] font-semibold">Réservation</p>
             <h2 className="font-serif text-xl text-[#2A241C] truncate">{r.client_name}</h2>
             <p className="text-xs text-[#6E6455] mt-0.5 inline-flex items-center gap-1">
               #{r.reference}
@@ -102,7 +102,7 @@ export function ReservationDetailSheet({ reservation, onClose, onChange }: Props
               </button>
             </p>
           </div>
-          <span className={`inline-flex items-center h-6 px-2 rounded-full text-[11px] font-medium border ${st.bg} ${st.text} ${st.border}`}>
+          <span className={`inline-flex items-center h-6 px-2 rounded-full text-xs font-medium border ${st.bg} ${st.text} ${st.border}`}>
             {STATUS_LABEL[r.status]}
           </span>
           <button onClick={onClose} className="h-9 w-9 rounded-full bg-[#EFE7D2] inline-flex items-center justify-center shrink-0" aria-label="Fermer">
@@ -123,15 +123,15 @@ export function ReservationDetailSheet({ reservation, onClose, onChange }: Props
           {/* Client */}
           <Card title="Contact">
             <Row label="Téléphone">
-              <a href={`tel:${r.client_phone}`} className="text-[#B88F4D] underline underline-offset-2">{r.client_phone}</a>
+              <a href={`tel:${r.client_phone}`} className="text-[#7F6129] underline underline-offset-2">{r.client_phone}</a>
             </Row>
             {r.client_email && (
               <Row label="Email">
-                <a href={`mailto:${r.client_email}`} className="text-[#B88F4D] underline underline-offset-2 break-all">{r.client_email}</a>
+                <a href={`mailto:${r.client_email}`} className="text-[#7F6129] underline underline-offset-2 break-all">{r.client_email}</a>
               </Row>
             )}
             <Row label="Source">
-              <span className={`inline-flex items-center h-5 px-2 rounded-full text-[10px] font-medium border ${SOURCE_STYLE[r.source]}`}>
+              <span className={`inline-flex items-center h-5 px-2 rounded-full text-xs font-medium border ${SOURCE_STYLE[r.source]}`}>
                 {SOURCE_LABEL[r.source]}
               </span>
             </Row>
@@ -151,16 +151,16 @@ export function ReservationDetailSheet({ reservation, onClose, onChange }: Props
                     <p className="text-sm font-medium text-[#2A241C]">{s.name}</p>
                     {s.duration && <p className="text-xs text-[#6E6455]">{s.duration}</p>}
                   </div>
-                  <p className="text-sm font-semibold text-[#B88F4D] shrink-0">{s.price} €</p>
+                  <p className="text-sm font-semibold text-[#7F6129] shrink-0">{s.price} €</p>
                 </li>
               ))}
             </ul>
             {r.options.length > 0 && (
               <div className="mt-2 pt-2 border-t border-[#EFE7D2]">
-                <p className="text-[10px] uppercase tracking-widest text-[#8B7F6E] mb-1">Options</p>
+                <p className="text-xs uppercase tracking-widest text-[#6B6152] mb-1">Options</p>
                 <div className="flex flex-wrap gap-1">
                   {r.options.map((o, i) => (
-                    <span key={i} className="inline-flex h-6 px-2 rounded-full bg-[#EFE7D2] text-[11px] text-[#2A241C] items-center">{o}</span>
+                    <span key={i} className="inline-flex h-6 px-2 rounded-full bg-[#EFE7D2] text-xs text-[#2A241C] items-center">{o}</span>
                   ))}
                 </div>
               </div>
@@ -184,7 +184,7 @@ export function ReservationDetailSheet({ reservation, onClose, onChange }: Props
                   {STATUS_LABEL[s]}
                 </button>
               ))}
-              {savingStatus && <Loader2 className="w-4 h-4 animate-spin text-[#B88F4D] self-center" />}
+              {savingStatus && <Loader2 className="w-4 h-4 animate-spin text-[#7F6129] self-center" />}
             </div>
           </Card>
 
@@ -210,7 +210,7 @@ export function ReservationDetailSheet({ reservation, onClose, onChange }: Props
             </div>
             {payStatus === 'paid' && (
               <div>
-                <p className="text-[10px] uppercase tracking-widest text-[#8B7F6E] mb-1">Méthode</p>
+                <p className="text-xs uppercase tracking-widest text-[#6B6152] mb-1">Méthode</p>
                 <div className="flex flex-wrap gap-1.5">
                   {METHODS.map((m) => (
                     <button
@@ -219,7 +219,7 @@ export function ReservationDetailSheet({ reservation, onClose, onChange }: Props
                       onClick={() => savePay('paid', m.v)}
                       className={`h-8 px-3 rounded-full text-xs border transition-colors ${
                         payMethod === m.v
-                          ? 'bg-[#B88F4D] text-white border-[#B88F4D]'
+                          ? 'bg-[#7F6129] text-white border-[#7F6129]'
                           : 'bg-white text-[#2A241C] border-[#DDCCB2] hover:bg-[#EFE7D2]'
                       } disabled:opacity-60`}
                     >
@@ -274,7 +274,7 @@ export function ReservationDetailSheet({ reservation, onClose, onChange }: Props
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="bg-white rounded-2xl border border-[#DDCCB2] p-4">
-      <h3 className="text-[10px] uppercase tracking-[0.25em] text-[#B88F4D] font-semibold mb-2">{title}</h3>
+      <h3 className="text-xs uppercase tracking-[0.25em] text-[#7F6129] font-semibold mb-2">{title}</h3>
       <div className="space-y-2">{children}</div>
     </section>
   );
@@ -283,7 +283,7 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 function MetaCard({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="bg-white rounded-xl border border-[#DDCCB2] px-3 py-2">
-      <p className="text-[10px] uppercase tracking-widest text-[#8B7F6E]">{label}</p>
+      <p className="text-xs uppercase tracking-widest text-[#6B6152]">{label}</p>
       <p className="text-sm font-semibold text-[#2A241C]">{children}</p>
     </div>
   );
@@ -292,7 +292,7 @@ function MetaCard({ label, children }: { label: string; children: React.ReactNod
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3">
-      <span className="text-xs text-[#8B7F6E] shrink-0 pt-0.5">{label}</span>
+      <span className="text-xs text-[#6B6152] shrink-0 pt-0.5">{label}</span>
       <span className="text-sm text-right min-w-0 flex-1">{children}</span>
     </div>
   );

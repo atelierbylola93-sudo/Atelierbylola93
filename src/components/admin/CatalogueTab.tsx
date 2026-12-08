@@ -116,7 +116,7 @@ export function CatalogueTab() {
         </div>
         <div className="flex gap-2 w-full sm:w-auto">
         <div className="relative flex-1 sm:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8B7F6E]" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6B6152]" />
           <input
             type="search"
             placeholder="Chercher une prestation"
@@ -167,9 +167,9 @@ export function CatalogueTab() {
       {parCategorie.map(([categorie, liste]) => (
         <div key={categorie} className="bg-white rounded-2xl border border-[#DDCCB2] overflow-hidden">
           <header className="px-5 py-3 border-b border-[#EFE7D2] bg-[#FBF7EF] flex items-center gap-2">
-            <Tag className="w-4 h-4 text-[#B88F4D]" />
+            <Tag className="w-4 h-4 text-[#7F6129]" />
             <h3 className="font-serif text-base text-[#2A241C]">{categorie}</h3>
-            <span className="ml-auto text-[11px] text-[#8B7F6E]">{liste.length}</span>
+            <span className="ml-auto text-xs text-[#6B6152]">{liste.length}</span>
           </header>
           <ul className="divide-y divide-[#EFE7D2]">
             {liste.map((s) => (
@@ -293,10 +293,10 @@ function LignePrestation({
         className="w-full text-left px-5 py-3.5 flex items-center gap-3 hover:bg-[#FBF7EF] transition-colors min-h-[56px]"
       >
         <div className="min-w-0 flex-1">
-          <p className={`text-sm font-medium truncate ${service.active ? 'text-[#2A241C]' : 'text-[#8B7F6E] line-through'}`}>
+          <p className={`text-sm font-medium truncate ${service.active ? 'text-[#2A241C]' : 'text-[#6B6152] line-through'}`}>
             {service.name}
           </p>
-          <p className="text-[11px] text-[#8B7F6E]">
+          <p className="text-xs text-[#6B6152]">
             {formatDuree(service.duration_min)}
             {service.price_on_quote && ' · sur devis'}
             {!service.active && ' · masquée du site'}
@@ -306,23 +306,23 @@ function LignePrestation({
         <div className="text-right shrink-0">
           {etat.enPromo ? (
             <>
-              <span className="text-[11px] text-[#8B7F6E] line-through block leading-none">{etat.prixBarre} €</span>
+              <span className="text-xs text-[#6B6152] line-through block leading-none">{etat.prixBarre} €</span>
               <span className="text-sm font-bold text-[#9E2B25]">{etat.prix} €</span>
             </>
           ) : (
-            <span className="text-sm font-semibold text-[#B88F4D]">
+            <span className="text-sm font-semibold text-[#7F6129]">
               {service.price_on_quote ? 'Sur devis' : `${service.price} €`}
             </span>
           )}
         </div>
 
         {etat.enPromo && (
-          <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#9E2B25] px-2 py-0.5 text-[10px] font-bold text-white">
+          <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#9E2B25] px-2 py-0.5 text-xs font-bold text-white">
             <Percent className="w-3 h-3" /> promo
           </span>
         )}
 
-        <ChevronDown className={`w-4 h-4 text-[#8B7F6E] shrink-0 transition-transform ${ouvert ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-4 h-4 text-[#6B6152] shrink-0 transition-transform ${ouvert ? 'rotate-180' : ''}`} />
       </button>
 
       {/* Édition */}
@@ -351,24 +351,24 @@ function LignePrestation({
           {/* Promotion */}
           <div className="rounded-xl border border-[#DDCCB2] bg-white p-4">
             <div className="flex items-center gap-2 mb-3">
-              <Percent className="w-4 h-4 text-[#B88F4D]" />
+              <Percent className="w-4 h-4 text-[#7F6129]" />
               <h4 className="text-sm font-semibold text-[#2A241C]">Promotion</h4>
               {etat.enPromo && etat.finPromo && (
-                <span className="ml-auto text-[11px] text-[#9E2B25] font-medium">
+                <span className="ml-auto text-xs text-[#9E2B25] font-medium">
                   en cours jusqu'au {formatJour(etat.finPromo)}
                 </span>
               )}
             </div>
 
             {service.price_on_quote ? (
-              <p className="text-xs text-[#8B7F6E]">
+              <p className="text-xs text-[#6B6152]">
                 Prestation sur devis : le tarif est fixé au diagnostic, une promotion n'a pas de sens ici.
               </p>
             ) : (
               <>
                 <div className="flex flex-wrap items-end gap-3">
                   <label className="block">
-                    <span className="block text-[10px] uppercase tracking-widest text-[#8B7F6E] mb-1">Tarif promo (€)</span>
+                    <span className="block text-xs uppercase tracking-widest text-[#6B6152] mb-1">Tarif promo (€)</span>
                     <input
                       type="number" min={0} step={1} inputMode="decimal"
                       value={promoPrix}
@@ -378,7 +378,7 @@ function LignePrestation({
                     />
                   </label>
                   <label className="block">
-                    <span className="block text-[10px] uppercase tracking-widest text-[#8B7F6E] mb-1">Du</span>
+                    <span className="block text-xs uppercase tracking-widest text-[#6B6152] mb-1">Du</span>
                     <input
                       type="date" value={promoDebut}
                       onChange={(e) => setPromoDebut(e.target.value)}
@@ -386,7 +386,7 @@ function LignePrestation({
                     />
                   </label>
                   <label className="block">
-                    <span className="block text-[10px] uppercase tracking-widest text-[#8B7F6E] mb-1">Au</span>
+                    <span className="block text-xs uppercase tracking-widest text-[#6B6152] mb-1">Au</span>
                     <input
                       type="date" value={promoFin}
                       onChange={(e) => setPromoFin(e.target.value)}
@@ -411,7 +411,7 @@ function LignePrestation({
                     </button>
                   )}
                 </div>
-                <p className="mt-2 text-[11px] text-[#8B7F6E]">
+                <p className="mt-2 text-xs text-[#6B6152]">
                   La date de fin est obligatoire : la promotion s'arrête toute seule, sans risque de l'oublier.
                   {promoPrix && Number(promoPrix) >= service.price && (
                     <span className="block text-[#9E2B25] font-medium mt-1">
@@ -470,7 +470,7 @@ function valeursDe(s: ServiceRow): ValeursPrestation {
 
 const champ =
   'h-11 w-full px-3 rounded-lg border border-[#DDCCB2] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[#B88F4D]';
-const etiquette = 'block text-[10px] uppercase tracking-widest text-[#8B7F6E] mb-1';
+const etiquette = 'block text-xs uppercase tracking-widest text-[#6B6152] mb-1';
 
 function FormulairePrestation({
   initiales, categories, libelle, avecVisibilite = false, onValider, onAnnuler,
@@ -610,7 +610,7 @@ function FormulairePrestation({
       </div>
 
       {surDevis && (
-        <p className="text-[11px] text-[#8B7F6E]">
+        <p className="text-xs text-[#6B6152]">
           Aucun montant n'est facturé à la réservation : le tarif est fixé au diagnostic.
           {!initiales.price_on_quote && ' Une promotion en cours sera retirée.'}
         </p>
@@ -690,7 +690,7 @@ function BlocFinitions({
   return (
     <div className="rounded-xl border border-[#DDCCB2] bg-white p-4">
       <h4 className="text-sm font-semibold text-[#2A241C] mb-1">Finitions proposées</h4>
-      <p className="text-[11px] text-[#8B7F6E] mb-3">Options que la cliente peut ajouter au moment de réserver.</p>
+      <p className="text-xs text-[#6B6152] mb-3">Options que la cliente peut ajouter au moment de réserver.</p>
       {finitions.length > 0 && (
         <ul className="space-y-2 mb-3">
           {finitions.map((f) => (
@@ -713,7 +713,7 @@ function BlocFinitions({
           placeholder="Prix"
           className="h-10 w-24 px-2 rounded-lg border border-[#DDCCB2] bg-white text-sm text-right focus:outline-none focus:ring-2 focus:ring-[#B88F4D]"
         />
-        <span className="text-sm text-[#8B7F6E]">€</span>
+        <span className="text-sm text-[#6B6152]">€</span>
         <button
           onClick={ajouter}
           disabled={occupe || !nom.trim() || !prixValide}
@@ -771,7 +771,7 @@ function LigneFinition({
         onChange={(e) => setPrix(e.target.value)}
         className="h-10 w-24 px-2 rounded-lg border border-[#DDCCB2] bg-white text-sm text-right focus:outline-none focus:ring-2 focus:ring-[#B88F4D]"
       />
-      <span className="text-sm text-[#8B7F6E]">€</span>
+      <span className="text-sm text-[#6B6152]">€</span>
       <button
         onClick={() => executer(
           () => actions.maj({ data: { id: finition.id, name: nom.trim(), price: Number(prix) } }),

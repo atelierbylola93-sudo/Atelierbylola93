@@ -48,7 +48,7 @@ export const SOURCE_LABEL: Record<ReservationSource, string> = {
 };
 
 export const SOURCE_STYLE: Record<ReservationSource, string> = {
-  site: 'bg-[#EFE7D2] text-[#B88F4D] border-[#DDCCB2]',
+  site: 'bg-[#EFE7D2] text-[#7F6129] border-[#DDCCB2]',
   telephone: 'bg-sky-50 text-sky-800 border-sky-200',
   instagram: 'bg-pink-50 text-pink-800 border-pink-200',
   autre: 'bg-neutral-100 text-neutral-700 border-neutral-200',
